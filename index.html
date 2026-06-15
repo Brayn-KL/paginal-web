@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Fantasy World | Tienda de Piñatería</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <style>
+    :root {
+      --primary: #FF4081; 
+      --secondary: #9C27B0; 
+      --accent: #FFD54F; 
+      --bg-light: #FDF9FD;
+      --bg-card: #FFFFFF;
+      --text-dark: #2A2A2A;
+      --text-light: #666666;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { color: var(--text-dark); font-family: 'Nunito', sans-serif; overflow-x: hidden; background-color: var(--bg-light); }
+    h1, h2, h3, .logo { font-family: 'Fredoka', sans-serif; }
+
+    /* FIX PARA ALERTAS: Siempre por encima de TODO */
+    .swal2-container {
+      z-index: 999999 !important;
+    }
+
+    #global-bg { position: fixed; inset: 0; background-image: url('https://images.pexels.com/photos/1405528/pexels-photo-1405528.jpeg'); background-size: cover; background-position: center; z-index: -4; opacity: 0.1; }
+    
+    .shutter { position: fixed; inset: 0; z-index: 9999; pointer-events: none; display: flex; flex-direction: column; }
+    .shutter-top, .shutter-bottom { flex: 1; background: var(--primary); transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1); }
+    body.loaded .shutter-top { transform: translateY(-100%); }
+    body.loaded .shutter-bottom { transform: translateY(100%); }
+
+    nav { position: fixed; top: 0; width: 100%; padding: 15px 5vw; display: flex; justify-content: space-between; align-items: center; z-index: 1000; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .logo { font-size: 28px; color: var(--secondary); font-weight: 700; cursor: pointer; }
+    .logo span { color: var(--primary); }
+    .nav-links { display: flex; gap: 12px; align-items: center; }
+    .nav-links a { color: var(--text-dark); text-decoration: none; font-weight: 700; padding: 8px 14px; cursor: pointer; transition: 0.3s; border-radius: 20px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .nav-links a:hover { background: var(--accent); }
+    .btn-login { border: 2px solid var(--primary); color: var(--primary) !important; }
+    .btn-login:hover { background: var(--primary) !important; color: white !important; }
+    .btn-logout { border: 2px solid #e53935; color: #e53935 !important; }
+    .btn-logout:hover { background: #e53935 !important; color: white !important; }
+
+    .view-section { display: none; opacity: 0; min-height: 100vh; padding-top: 90px; padding-bottom: 50px; }
+    .view-section.active { display: block; animation: tabEntry 0.4s ease forwards; }
+    @keyframes tabEntry { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .btn-main { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: white; padding: 12px 25px; font-weight: 700; font-family: 'Fredoka', sans-serif; border: none; cursor: pointer; transition: 0.3s; border-radius: 25px; font-size: 15px; box-shadow: 0 5px 15px rgba(255, 64, 129, 0.2); }
+    .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(156, 39, 176, 0.3); }
+    
+    .section-title { text-align: center; font-size: 36px; color: var(--secondary); margin-bottom: 40px; }
+    .section-title span { color: var(--primary); }
+
+    /* LOBBY / INICIO */
+    .hero-container { position: relative; width: 100%; height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; margin-top: -90px; }
+    .video-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .video-bg iframe { width: 100vw; height: 56.25vw; min-height: 100vh; min-width: 177.77vh; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .hero-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.55); z-index: 2; }
+    .hero-content { position: relative; z-index: 3; color: white; max-width: 800px; padding: 20px; }
+    .hero-title { font-size: 5rem; text-shadow: 2px 4px 10px rgba(0,0,0,0.5); }
+    .hero-title span { color: var(--accent); }
+    .hero-subtitle { font-size: 2.2rem; margin: 10px 0; font-family: 'Fredoka'; color: #FFF; text-shadow: 1px 2px 5px rgba(0,0,0,0.5); }
+    .hero-phrase { font-size: 1.2rem; margin: 20px auto 35px; line-height: 1.6; color: #EEE; max-width: 90%; }
+    .hero-btn { font-size: 1.2rem; padding: 15px 35px; }
+
+    .lobby-features { display: flex; justify-content: center; gap: 30px; padding: 60px 5vw; background: white; flex-wrap: wrap; }
+    .feature-card { flex: 1; min-width: 280px; text-align: center; padding: 40px 20px; background: var(--bg-light); border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: 0.3s; border: 1px solid #f0f0f0; }
+    .feature-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(156, 39, 176, 0.1); border-color: var(--primary); }
+    .feature-card i { font-size: 45px; color: var(--primary); margin-bottom: 20px; }
+    .feature-card h3 { color: var(--secondary); margin-bottom: 10px; font-size: 22px; }
+
+    /* CATALOGO */
+    #view-catalog, #view-cart { padding-left: 5vw; padding-right: 5vw; }
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 30px; }
+    .prod-card { background: var(--bg-card); border-radius: 20px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.04); display: flex; flex-direction: column; transition: 0.3s; border: 1px solid #f2f2f2; }
+    .prod-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(255, 64, 129, 0.12); }
+    .p-img { height: 180px; background-size: cover; background-position: center; position: relative; }
+    .c-tag { position: absolute; top: 12px; left: 12px; background: var(--secondary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+    .p-info { padding: 20px; display: flex; flex-direction: column; flex-grow: 1; text-align: center; }
+    .p-info h3 { color: var(--secondary); font-size: 18px; margin-bottom: 6px; }
+    .p-desc { font-size: 13px; color: var(--text-light); margin-bottom: 15px; flex-grow: 1; }
+    .p-price { font-size: 22px; color: var(--primary); font-weight: 700; margin-bottom: 15px; font-family: 'Fredoka'; }
+
+    /* CARRITO Y PASARELA */
+    .cart-container { display: grid; grid-template-columns: 1.6fr 1.4fr; gap: 40px; align-items: start; }
+    @media (max-width: 850px) { .cart-container { grid-template-columns: 1fr; } }
+    .cart-paper { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.04); }
+    .cart-item-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f0f0; padding: 15px 0; gap: 10px; }
+    .cart-item-details { flex-grow: 1; }
+    .cart-qty-ctrl { display: flex; align-items: center; gap: 10px; }
+    .qty-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #ccc; background: #fff; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+    .qty-btn:hover { background: #eee; }
+    
+    .checkout-form h3 { color: var(--secondary); margin-bottom: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 8px; }
+    .summary-line { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; }
+
+    /* MODAL AUTENTICACIÓN */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+    .modal.active { display: flex; }
+    .modal-box { background: var(--bg-card); width: 90%; max-width: 400px; border-radius: 20px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+    .modal-tabs { display: flex; background: #f5f5f5; }
+    .tab-btn { flex: 1; padding: 18px; border: none; background: transparent; font-family: 'Fredoka'; font-size: 15px; color: var(--text-light); cursor: pointer; }
+    .tab-btn.active { background: white; color: var(--primary); font-weight: bold; box-shadow: inset 0 -3px 0 var(--primary); }
+    .form-container { padding: 35px 25px; }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    
+    .input-wrapper { position: relative; margin-bottom: 15px; }
+    .f-input { width: 100%; padding: 14px 15px; border: 2px solid #eee; border-radius: 12px; font-family: 'Nunito'; outline: none; transition: 0.3s; font-size: 14px; }
+    .f-input:focus { border-color: var(--primary); }
+    .pass-toggle-icon { position: absolute; right: 15px; top: 16px; color: #aaa; cursor: pointer; font-size: 16px; z-index: 5; }
+    .pass-toggle-icon:hover { color: var(--primary); }
+    .close-btn { position: absolute; top: 12px; right: 18px; font-size: 24px; cursor: pointer; color: #aaa; z-index: 10; }
+
+    /* CHATBOT */
+    .chat-btn { position: fixed; bottom: 25px; right: 25px; width: 55px; height: 55px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; box-shadow: 0 5px 15px rgba(255, 64, 129, 0.4); z-index: 1500; border: none; }
+    .chat-window { position: fixed; bottom: 95px; right: 25px; width: 310px; height: 380px; background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.12); z-index: 1500; display: none; flex-direction: column; overflow: hidden; border: 1px solid #eee; }
+    .chat-window.active { display: flex; }
+    .chat-header { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: white; padding: 12px; font-family: 'Fredoka'; display: flex; justify-content: space-between; }
+    .chat-body { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #fafafa; font-size: 14px; }
+    .chat-msg { padding: 8px 12px; border-radius: 12px; max-width: 85%; }
+    .msg-bot { background: #eee; align-self: flex-start; }
+    .msg-user { background: var(--primary); color: white; align-self: flex-end; }
+    .chat-input-area { display: flex; border-top: 1px solid #eee; }
+    .chat-input-area input { flex: 1; border: none; padding: 12px; outline: none; }
+    .chat-input-area button { background: transparent; border: none; padding: 0 12px; color: var(--primary); cursor: pointer; }
+
+    footer { text-align: center; padding: 25px; background: white; color: var(--text-light); font-weight: bold; border-top: 1px solid #eee; }
+  </style>
+</head>
+<body>
+
+  <div id="global-bg"></div>
+  <div class="shutter" id="shutter"><div class="shutter-top"></div><div class="shutter-bottom"></div></div>
+
+  <nav>
+    <div class="logo" onclick="showSection('view-home')">Fantasy<span>World</span></div>
+    <div class="nav-links">
+      <a onclick="showSection('view-home')"><i class="fa-solid fa-house"></i> Inicio</a>
+      <a onclick="showSection('view-catalog')"><i class="fa-solid fa-gift"></i> Catálogo</a>
+      <a onclick="showSection('view-cart')"><i class="fa-solid fa-cart-shopping"></i> Carrito (<span id="cart-badge" style="font-weight:bold; color:var(--primary);">0</span>)</a>
+      <a class="btn-login" id="nav-login-btn" onclick="openLogin()"><i class="fa-solid fa-user"></i> Mi Cuenta</a>
+      <a class="btn-logout" id="nav-logout-btn" onclick="cerrarSesion()" style="display:none;"><i class="fa-solid fa-right-from-bracket"></i> Salir</a>
+    </div>
+  </nav>
+
+  <div id="view-home" class="view-section active" style="padding-top: 0;">
+    <div class="hero-container">
+      <div class="video-bg">
+        <iframe src="https://www.youtube.com/embed/2Hr-w5etAvQ?autoplay=1&mute=1&loop=1&playlist=2Hr-w5etAvQ&controls=0&showinfo=0&rel=0&modestbranding=1&disablekb=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="hero-overlay"></div>
+      
+      <div class="hero-content">
+        <h1 class="hero-title">Fantasy <span>World</span></h1>
+        <h2 class="hero-subtitle">Donde la magia cobra vida ✨</h2>
+        <p class="hero-phrase">
+          Cada celebración es una oportunidad para crear recuerdos que duren para siempre. 
+          Encuentra los detalles perfectos y convierte cualquier fiesta en un momento verdaderamente inolvidable.
+        </p>
+        <button class="btn-main hero-btn" onclick="showSection('view-catalog')">Explorar Inventario</button>
+      </div>
+    </div>
+
+    <div class="lobby-features">
+      <div class="feature-card">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <h3>Diseños Únicos</h3>
+        <p>Desde piñatas clásicas hasta creaciones 3D. Fabricamos personajes mágicos que sorprenderán a todos los invitados.</p>
+      </div>
+      <div class="feature-card">
+        <i class="fa-solid fa-truck-fast"></i>
+        <h3>Entregas Rápidas</h3>
+        <p>Llevamos la diversión hasta la puerta de tu casa con nuestra logística express. Tú encárgate de disfrutar.</p>
+      </div>
+      <div class="feature-card">
+        <i class="fa-solid fa-face-smile-beam"></i>
+        <h3>Calidad Premium</h3>
+        <p>Materiales resistentes, colores vivos y los mejores dulces del mercado para garantizar la máxima diversión.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-catalog" class="view-section">
+    <h2 class="section-title">Nuestro <span>Catálogo</span></h2>
+    <div id="catalog-target" class="catalog-grid">
+      <div style="text-align:center; color:var(--primary); grid-column:1/-1; padding: 40px;">
+        <i class="fa-solid fa-circle-notch fa-spin fa-2x"></i><p>Cargando productos locales...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-cart" class="view-section">
+    <h2 class="section-title">Mi Carrito <span>de Compras</span></h2>
+    <div class="cart-container">
+      
+      <div class="cart-paper">
+        <h3 style="color:var(--secondary); margin-bottom:15px;"><i class="fa-solid fa-list-check"></i> Productos Seleccionados</h3>
+        <div id="cart-items-target">
+          </div>
+      </div>
+      
+      <div class="cart-paper checkout-form">
+        <h3><i class="fa-solid fa-cash-register"></i> Despacho y Pago</h3>
+        
+        <label style="font-weight:700; font-size:14px;">Método de Entrega</label>
+        <select id="checkout-delivery" class="f-input" onchange="calcularTotales()" style="margin-top:5px;">
+          <option value="Tienda">Recojo en Tienda (S/. 0.00)</option>
+          <option value="Domicilio">Envío Regular a Domicilio (S/. 15.00)</option>
+          <option value="Express">Envío Express Mototaxi (S/. 25.00)</option>
+        </select>
+        
+        <input type="text" id="checkout-address" class="f-input" placeholder="Dirección de envío (Opcional si es tienda)">
+        <input type="text" id="checkout-district" class="f-input" placeholder="Distrito (Ejm: Cusco, Wanchaq)">
+        
+        <label style="font-weight:700; font-size:14px; margin-top:10px; display:block;">Medio de Pago</label>
+        <select id="checkout-payment" class="f-input" style="margin-top:5px;">
+          <option value="Yape">Yape</option>
+          <option value="Plin">Plin</option>
+          <option value="Tarjeta">Tarjeta de Crédito / Débito</option>
+          <option value="Contraentrega">Pago Contraentrega</option>
+        </select>
+
+        <div style="background:#fcf8ff; padding:15px; border-radius:12px; margin:20px 0;">
+          <div class="summary-line"><span>Subtotal Base:</span><span id="sum-subtotal">S/. 0.00</span></div>
+          <div class="summary-line"><span>Impuestos (IGV 18%):</span><span id="sum-tax">S/. 0.00</span></div>
+          <div class="summary-line"><span>Costo Envío:</span><span id="sum-shipping">S/. 0.00</span></div>
+          <hr style="margin:10px 0; border:none; border-top:1px dashed #ccc;">
+          <div class="summary-line" style="font-size:18px; color:var(--primary);"><span>TOTAL COMPRA:</span><span id="sum-total">S/. 0.00</span></div>
+        </div>
+
+        <button class="btn-main" onclick="procesarCheckoutFinal()" style="width:100%; padding:15px;">Confirmar y Registrar Pedido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-login">
+    <div class="modal-box">
+      <span class="close-btn" onclick="closeLogin()">&times;</span>
+      <div class="modal-tabs">
+        <button class="tab-btn active" id="btn-tab-login" onclick="switchAuthTab('login')">Ingresar</button>
+        <button class="tab-btn" id="btn-tab-register" onclick="switchAuthTab('register')">Registrarse</button>
+      </div>
+      <div class="form-container">
+        
+        <form id="form-login" class="auth-form active" onsubmit="handleLogin(event)">
+          <h2 style="color:var(--secondary); margin-bottom:15px; font-size:22px;">Iniciar Sesión</h2>
+          <input type="email" id="log-email" class="f-input" placeholder="Correo Electrónico" required>
+          <div class="input-wrapper">
+            <input type="password" id="log-pass" class="f-input" placeholder="Contraseña" required>
+            <i class="fa-solid fa-eye pass-toggle-icon" onclick="togglePassView('log-pass', this)"></i>
+          </div>
+          <button type="submit" class="btn-main" style="width:100%;">Verificar Credenciales</button>
+        </form>
+
+        <form id="form-register" class="auth-form" onsubmit="handleRegister(event)">
+          <h2 style="color:var(--primary); margin-bottom:15px; font-size:22px;">Registrar Perfil</h2>
+          <input type="text" id="reg-name" class="f-input" placeholder="Nombre Completo" required>
+          <input type="email" id="reg-email" class="f-input" placeholder="Correo Electrónico" required>
+          <div class="input-wrapper">
+            <input type="password" id="reg-pass" class="f-input" placeholder="Crea una contraseña" required minlength="4">
+            <i class="fa-solid fa-eye pass-toggle-icon" onclick="togglePassView('reg-pass', this)"></i>
+          </div>
+          <button type="submit" class="btn-main" style="width:100%;">Crear Cuenta</button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <button class="chat-btn" onclick="toggleChat()"><i class="fa-solid fa-comment-dots"></i></button>
+  <div class="chat-window" id="chat-window">
+    <div class="chat-header"><span>Soporte Automatizado 🎈</span><i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="toggleChat()"></i></div>
+    <div class="chat-body" id="chat-body"><div class="chat-msg msg-bot">¡Hola! Puedes consultar precios o el estado de tu pedido.</div></div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Mensaje..." onkeypress="if(event.key==='Enter') sendChat()">
+      <button onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+  </div>
+
+  <footer>© 2026 Fantasy World - Módulo Web Integrado de Negocios.</footer>
+
+  <script>
+    // =======================================================
+    // 1. SIMULACIÓN DE BASE DE DATOS LOCAL (REEMPLAZA GOOGLE SHEETS)
+    // =======================================================
+    const productosDePrueba = [
+      { id_producto: "PROD-001", nombre: "Piñata Dinosaurio T-Rex", descripcion: "Piñata 3D gigante ideal para fiestas temáticas jurásicas.", precio_base: 45.00, categoria: "Piñatas 3D", imagenes_url: "https://via.placeholder.com/300/9C27B0/FFFFFF?text=Dinosaurio+T-Rex", estado_activa: "Activo" },
+      { id_producto: "PROD-002", nombre: "Piñata Unicornio Mágico", descripcion: "Hermosa piñata con detalles brillantes, crin de colores y corona dorada.", precio_base: 55.00, categoria: "Piñatas Clásicas", imagenes_url: "https://via.placeholder.com/300/FF4081/FFFFFF?text=Unicornio+Magico", estado_activa: "Activo" },
+      { id_producto: "PROD-003", nombre: "Piñata Hombre Araña", descripcion: "Clásica piñata de tambor con diseño del superhéroe arácnido.", precio_base: 35.00, categoria: "Superhéroes", imagenes_url: "https://via.placeholder.com/300/e53935/FFFFFF?text=Hombre+Arana", estado_activa: "Activo" },
+      { id_producto: "PROD-004", nombre: "Piñata Batman", descripcion: "Piñata en forma del murciélago, color negro y amarillo.", precio_base: 40.00, categoria: "Superhéroes", imagenes_url: "https://via.placeholder.com/300/2A2A2A/FFFFFF?text=Batman", estado_activa: "Activo" },
+      { id_producto: "PROD-005", nombre: "Piñata Princesa de Hielo", descripcion: "Diseño inspirado en castillos y nieve, con cintas plateadas.", precio_base: 45.00, categoria: "Princesas", imagenes_url: "https://via.placeholder.com/300/4FC3F7/FFFFFF?text=Princesa+de+Hielo", estado_activa: "Activo" },
+      { id_producto: "PROD-006", nombre: "Piñata Patrulla Canina", descripcion: "Piñata tipo tambor con los cachorros más famosos.", precio_base: 35.00, categoria: "Dibujos Animados", imagenes_url: "https://via.placeholder.com/300/1E88E5/FFFFFF?text=Patrulla+Canina", estado_activa: "Activo" },
+      { id_producto: "PROD-007", nombre: "Piñata Ratón Clásico", descripcion: "El ratón más famoso del mundo con sus clásicas orejas 3D.", precio_base: 50.00, categoria: "Dibujos Animados", imagenes_url: "https://via.placeholder.com/300/F44336/FFFFFF?text=Raton+Clasico", estado_activa: "Activo" },
+      { id_producto: "PROD-008", nombre: "Piñata Cerdita Rosa", descripcion: "Piñata de la cerdita favorita de los niños, diseño circular.", precio_base: 35.00, categoria: "Dibujos Animados", imagenes_url: "https://via.placeholder.com/300/F48FB1/FFFFFF?text=Cerdita+Rosa", estado_activa: "Activo" },
+      { id_producto: "PROD-009", nombre: "Piñata Sirena del Mar", descripcion: "Hermosa piñata con forma de cola de sirena y escamas brillantes.", precio_base: 60.00, categoria: "Fantasía", imagenes_url: "https://via.placeholder.com/300/26A69A/FFFFFF?text=Sirena", estado_activa: "Activo" },
+      { id_producto: "PROD-010", nombre: "Piñata Barco Pirata", descripcion: "Increíble barco en 3D con velas y bandera pirata.", precio_base: 70.00, categoria: "Piñatas 3D", imagenes_url: "https://via.placeholder.com/300/5D4037/FFFFFF?text=Barco+Pirata", estado_activa: "Activo" },
+      { id_producto: "PROD-011", nombre: "Piñata Pelota de Fútbol", descripcion: "Piñata esférica perfecta para los pequeños campeones.", precio_base: 40.00, categoria: "Deportes", imagenes_url: "https://via.placeholder.com/300/EEEEEE/2A2A2A?text=Pelota+Futbol", estado_activa: "Activo" },
+      { id_producto: "PROD-012", nombre: "Piñata Número 1", descripcion: "Piñata con forma de número 1, personalizable en colores.", precio_base: 35.00, categoria: "Números", imagenes_url: "https://via.placeholder.com/300/FFD54F/2A2A2A?text=Numero+1", estado_activa: "Activo" },
+      { id_producto: "PROD-013", nombre: "Piñata Número 2", descripcion: "Piñata con forma de número 2, personalizable en colores.", precio_base: 35.00, categoria: "Números", imagenes_url: "https://via.placeholder.com/300/FFD54F/2A2A2A?text=Numero+2", estado_activa: "Activo" },
+      { id_producto: "PROD-014", nombre: "Piñata Número 3", descripcion: "Piñata con forma de número 3, personalizable en colores.", precio_base: 35.00, categoria: "Números", imagenes_url: "https://via.placeholder.com/300/FFD54F/2A2A2A?text=Numero+3", estado_activa: "Activo" },
+      { id_producto: "PROD-015", nombre: "Piñata Control Gamer", descripcion: "Forma de mando de consola, ideal para fiestas gamer.", precio_base: 55.00, categoria: "Videojuegos", imagenes_url: "https://via.placeholder.com/300/424242/FFFFFF?text=Control+Gamer", estado_activa: "Activo" },
+      { id_producto: "PROD-016", nombre: "Piñata Erizo Veloz", descripcion: "El erizo azul en formato 3D con detalles de anillos dorados.", precio_base: 50.00, categoria: "Videojuegos", imagenes_url: "https://via.placeholder.com/300/1565C0/FFFFFF?text=Erizo+Azul", estado_activa: "Activo" },
+      { id_producto: "PROD-017", nombre: "Piñata Fontanero Rojo", descripcion: "Piñata del personaje clásico de videojuegos saltando.", precio_base: 45.00, categoria: "Videojuegos", imagenes_url: "https://via.placeholder.com/300/E53935/FFFFFF?text=Fontanero+Rojo", estado_activa: "Activo" },
+      { id_producto: "PROD-018", nombre: "Piñata Corona Dorada", descripcion: "Para el rey o la reina de la fiesta, llena de purpurina.", precio_base: 45.00, categoria: "Fantasía", imagenes_url: "https://via.placeholder.com/300/FBC02D/FFFFFF?text=Corona+Dorada", estado_activa: "Activo" },
+      { id_producto: "PROD-019", nombre: "Piñata Auto de Carreras", descripcion: "Modelo deportivo en 3D color rojo veloz.", precio_base: 65.00, categoria: "Piñatas 3D", imagenes_url: "https://via.placeholder.com/300/D32F2F/FFFFFF?text=Auto+Carreras", estado_activa: "Activo" },
+      { id_producto: "PROD-020", nombre: "Piñata Cohete Espacial", descripcion: "Lista para despegar hacia la diversión, con llamas de papel.", precio_base: 60.00, categoria: "Fantasía", imagenes_url: "https://via.placeholder.com/300/3949AB/FFFFFF?text=Cohete+Espacial", estado_activa: "Activo" },
+      { id_producto: "PROD-021", nombre: "Pack Dulces Premium", descripcion: "Chocolates, gomitas y caramelos finos para rellenar (1kg).", precio_base: 45.00, categoria: "Complementos", imagenes_url: "https://via.placeholder.com/300/FF9800/FFFFFF?text=Dulces+Premium", estado_activa: "Activo" },
+      { id_producto: "PROD-022", nombre: "Pack Dulces Básicos", descripcion: "Caramelos surtidos, chupetines y galletas (1kg).", precio_base: 25.00, categoria: "Complementos", imagenes_url: "https://via.placeholder.com/300/FFB74D/FFFFFF?text=Dulces+Basicos", estado_activa: "Activo" },
+      { id_producto: "PROD-023", nombre: "Palo para Piñata Decorado", descripcion: "Palo de madera resistente forrado con papel crepé de colores.", precio_base: 15.00, categoria: "Accesorios", imagenes_url: "https://via.placeholder.com/300/8D6E63/FFFFFF?text=Palo+Decorado", estado_activa: "Activo" },
+      { id_producto: "PROD-024", nombre: "Pack Antifaces x12", descripcion: "Antifaces de cartón con elástico, diseños surtidos.", precio_base: 12.00, categoria: "Accesorios", imagenes_url: "https://via.placeholder.com/300/AB47BC/FFFFFF?text=Antifaces+x12", estado_activa: "Activo" },
+      { id_producto: "PROD-025", nombre: "Pack Juguetitos Relleno", descripcion: "50 mini juguetes de plástico para rellenar la piñata.", precio_base: 30.00, categoria: "Complementos", imagenes_url: "https://via.placeholder.com/300/4CAF50/FFFFFF?text=Juguetes+Relleno", estado_activa: "Activo" },
+      { id_producto: "PROD-026", nombre: "Set Globos Metálicos", descripcion: "10 globos metálicos en forma de estrella y corazón.", precio_base: 20.00, categoria: "Decoración", imagenes_url: "https://via.placeholder.com/300/E040FB/FFFFFF?text=Globos+Metalicos", estado_activa: "Activo" },
+      { id_producto: "PROD-027", nombre: "Velas de Cumpleaños Mágicas", descripcion: "Pack de 12 velas que no se apagan fácilmente.", precio_base: 8.00, categoria: "Decoración", imagenes_url: "https://via.placeholder.com/300/00BCD4/FFFFFF?text=Velas+Magicas", estado_activa: "Activo" },
+      { id_producto: "PROD-028", nombre: "Piñata Ovni Alien", descripcion: "Divertida nave espacial con un alienígena asomándose.", precio_base: 55.00, categoria: "Piñatas 3D", imagenes_url: "https://via.placeholder.com/300/8BC34A/FFFFFF?text=Ovni+Alien", estado_activa: "Activo" },
+      { id_producto: "PROD-029", nombre: "Banderines de Feliz Cumpleaños", descripcion: "Banderines de cartón brillante de 3 metros de largo.", precio_base: 15.00, categoria: "Decoración", imagenes_url: "https://via.placeholder.com/300/FFEB3B/2A2A2A?text=Banderines", estado_activa: "Activo" },
+      { id_producto: "PROD-030", nombre: "Cañón de Confeti", descripcion: "Tubo lanzador de confeti metálico para el momento de la torta.", precio_base: 18.00, categoria: "Accesorios", imagenes_url: "https://via.placeholder.com/300/FF4081/FFFFFF?text=Canon+Confeti", estado_activa: "Activo" }
+    ];
+
+    function inicializarBDLocal() {
+      if (!localStorage.getItem('fantasy_products')) {
+        localStorage.setItem('fantasy_products', JSON.stringify(productosDePrueba));
+      }
+      if (!localStorage.getItem('fantasy_users')) {
+        localStorage.setItem('fantasy_users', JSON.stringify([]));
+      }
+      if (!localStorage.getItem('fantasy_orders')) {
+        localStorage.setItem('fantasy_orders', JSON.stringify([]));
+      }
+    }
+
+    // =======================================================
+    // 2. API LOCAL SIMULADA (REEMPLAZA google.script.run)
+    // =======================================================
+    const mockApi = {
+      syncData: () => new Promise(resolve => {
+        setTimeout(() => {
+          const prods = JSON.parse(localStorage.getItem('fantasy_products'));
+          resolve({ productos: prods });
+        }, 500); // Simulando red
+      }),
+
+      obtenerCarritoNube: (id_usuario) => new Promise(resolve => {
+        setTimeout(() => {
+          const cart = localStorage.getItem('fantasy_cart_' + id_usuario) || "[]";
+          resolve(cart);
+        }, 300);
+      }),
+
+      guardarCarritoNube: (id_usuario, carritoJSON) => {
+        localStorage.setItem('fantasy_cart_' + id_usuario, carritoJSON);
+      },
+
+      procesarLogin: (email, pass) => new Promise(resolve => {
+        setTimeout(() => {
+          const users = JSON.parse(localStorage.getItem('fantasy_users'));
+          const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
+          if (user) {
+            resolve({ success: true, msg: "Inicio de sesión correcto.", id_usuario: user.id_usuario, nombre: user.nombre, email: user.email });
+          } else {
+            resolve({ success: false, msg: "Correo o contraseña incorrectos." });
+          }
+        }, 800);
+      }),
+
+      procesarRegistro: (nombre, email, pass) => new Promise(resolve => {
+        setTimeout(() => {
+          const users = JSON.parse(localStorage.getItem('fantasy_users'));
+          if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
+            resolve({ success: false, msg: "Este correo ya está registrado." });
+            return;
+          }
+          const id_usuario = "USR-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+          users.push({ id_usuario, nombre, email, pass });
+          localStorage.setItem('fantasy_users', JSON.stringify(users));
+          resolve({ success: true, msg: "Tu perfil ha sido creado exitosamente.", id_usuario, nombre, email });
+        }, 800);
+      }),
+
+      registrarCompraTransaccion: (id_usuario, payload) => new Promise(resolve => {
+        setTimeout(() => {
+          const orders = JSON.parse(localStorage.getItem('fantasy_orders'));
+          const id_pedido = "ORD-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+          orders.push({ id_pedido, id_usuario, date: new Date().toISOString(), payload });
+          localStorage.setItem('fantasy_orders', JSON.stringify(orders));
+          
+          // Limpiar el carrito en "nube"
+          mockApi.guardarCarritoNube(id_usuario, "[]");
+          resolve({ success: true, id_pedido });
+        }, 1500);
+      })
+    };
+
+
+    // =======================================================
+    // 3. LÓGICA DE INTERFAZ ORIGINAL (ADAPTADA A LA MOCK API)
+    // =======================================================
+    let listadoProductosGlobal = [];
+    let carrito = [];
+    let usuarioActivo = JSON.parse(localStorage.getItem('fantasy_session')) || null;
+
+    window.addEventListener('load', () => {
+      inicializarBDLocal(); // <--- Inicializa la BD Local
+      setTimeout(() => document.body.classList.add('loaded'), 500);
+      evaluarEstadoNavbar();
+      cargarCatalogoRemoto();
+    });
+
+    function showSection(id) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if(id === 'view-cart') renderizarDetalleCarrito();
+    }
+
+    function togglePassView(inputId, iconElement) {
+      const input = document.getElementById(inputId);
+      if (input.type === "password") {
+        input.type = "text";
+        iconElement.classList.replace("fa-eye", "fa-eye-slash");
+      } else {
+        input.type = "password";
+        iconElement.classList.replace("fa-eye-slash", "fa-eye");
+      }
+    }
+
+    function evaluarEstadoNavbar() {
+      const btnLogin = document.getElementById('nav-login-btn');
+      const btnLogout = document.getElementById('nav-logout-btn');
+      
+      if (usuarioActivo) {
+        btnLogin.innerHTML = `<i class="fa-solid fa-user-astronaut"></i> ${usuarioActivo.nombre}`;
+        btnLogin.onclick = null; 
+        btnLogin.style.cursor = "default";
+        btnLogout.style.display = "flex";
+        
+        mockApi.obtenerCarritoNube(usuarioActivo.id_usuario).then(resStr => {
+          if (resStr && resStr !== "[]") {
+            carrito = JSON.parse(resStr);
+            actualizarContadoresCarrito();
+          }
+        });
+
+      } else {
+        btnLogin.innerHTML = `<i class="fa-solid fa-user"></i> Mi Cuenta`;
+        btnLogin.onclick = () => openLogin();
+        btnLogin.style.cursor = "pointer";
+        btnLogout.style.display = "none";
+        carrito = [];
+        actualizarContadoresCarrito();
+      }
+    }
+
+    function cerrarSesion() {
+      localStorage.removeItem('fantasy_session');
+      usuarioActivo = null;
+      carrito = [];
+      evaluarEstadoNavbar();
+      showSection('view-home');
+      Swal.fire('Sesión Cerrada', 'Has salido de tu cuenta de forma segura.', 'info');
+    }
+
+    function cargarCatalogoRemoto() {
+      mockApi.syncData()
+        .then(res => {
+          listadoProductosGlobal = res.productos;
+          renderizarTarjetasCatalogo(res.productos);
+        })
+        .catch(err => console.log(err));
+    }
+
+    function renderizarTarjetasCatalogo(arr) {
+      const target = document.getElementById('catalog-target');
+      target.innerHTML = '';
+      if(arr.length === 0) {
+        target.innerHTML = '<p>Aún no hay productos en la base de datos local.</p>';
+        return;
+      }
+      arr.forEach(p => {
+        if(!p.nombre || p.estado_activa === 'Inactivo') return;
+        target.innerHTML += `
+          <div class="prod-card">
+            <div class="p-img" style="background-image:url('${p.imagenes_url}')">
+              <span class="c-tag">${p.categoria}</span>
+            </div>
+            <div class="p-info">
+              <h3>${p.nombre}</h3>
+              <p class="p-desc">${p.descripcion}</p>
+              <div class="p-price">S/. ${parseFloat(p.precio_base).toFixed(2)}</div>
+              <button class="btn-main" onclick="agregarAlCarritoFlow('${p.id_producto}')"><i class="fa-solid fa-cart-plus"></i> Añadir</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    function agregarAlCarritoFlow(id_prod) {
+      if (!usuarioActivo) {
+        Swal.fire({
+          title: '¡Identificación Requerida!',
+          text: 'Debes iniciar sesión o crear una cuenta para poder añadir productos y realizar compras.',
+          icon: 'info',
+          confirmButtonColor: '#FF4081',
+          confirmButtonText: 'Entendido'
+        });
+        openLogin(); 
+        return; 
+      }
+
+      const prod = listadoProductosGlobal.find(x => x.id_producto === id_prod);
+      if(!prod) return;
+
+      const itemExistente = carrito.find(x => x.id_producto === id_prod);
+      if(itemExistente) {
+        itemExistente.cantidad++;
+      } else {
+        carrito.push({
+          id_producto: prod.id_producto,
+          nombre: prod.nombre,
+          precio_unitario: parseFloat(prod.precio_base),
+          cantidad: 1
+        });
+      }
+      actualizarContadoresCarrito();
+      sincronizarCarritoConNube();
+
+      Swal.fire({ title: '¡Añadido!', text: `${prod.nombre} está en el carrito.`, icon: 'success', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+    }
+
+    function actualizarContadoresCarrito() {
+      let totalItems = carrito.reduce((sum, x) => sum + x.cantidad, 0);
+      document.getElementById('cart-badge').innerText = totalItems;
+    }
+
+    function sincronizarCarritoConNube() {
+      if(usuarioActivo) {
+        mockApi.guardarCarritoNube(usuarioActivo.id_usuario, JSON.stringify(carrito));
+      }
+    }
+
+    function renderizarDetalleCarrito() {
+      const target = document.getElementById('cart-items-target');
+      if(carrito.length === 0) {
+        target.innerHTML = "<p style='text-align:center; padding:30px; color:#aaa;'>El carrito está vacío. ¡Explora el catálogo!</p>";
+        calcularTotales();
+        return;
+      }
+      target.innerHTML = '';
+      carrito.forEach((item, index) => {
+        target.innerHTML += `
+          <div class="cart-item-row">
+            <div class="cart-item-details">
+              <strong style="color:var(--secondary);">${item.nombre}</strong><br>
+              <span style="font-size:13px; color:#777;">S/. ${item.precio_unitario.toFixed(2)} c/u</span>
+            </div>
+            <div class="cart-qty-ctrl">
+              <button class="qty-btn" onclick="alterarCantidad(${index}, -1)">-</button>
+              <span style="font-weight:bold; min-width:15px; text-align:center;">${item.cantidad}</span>
+              <button class="qty-btn" onclick="alterarCantidad(${index}, 1)">+</button>
+            </div>
+            <div style="font-weight:700; width:70px; text-align:right;">S/. ${(item.precio_unitario * item.cantidad).toFixed(2)}</div>
+          </div>`;
+      });
+      calcularTotales();
+    }
+
+    function alterarCantidad(index, delta) {
+      carrito[index].cantidad += delta;
+      if(carrito[index].cantidad <= 0) carrito.splice(index, 1);
+      renderizarDetalleCarrito();
+      actualizarContadoresCarrito();
+      sincronizarCarritoConNube();
+    }
+
+    function calcularTotales() {
+      let subtotalBase = carrito.reduce((sum, x) => sum + (x.precio_unitario * x.cantidad), 0);
+      let igvCalculado = subtotalBase * 0.18;
+      
+      let envioTipo = document.getElementById('checkout-delivery').value;
+      let costoEnvio = 0;
+      if(envioTipo === "Domicilio") costoEnvio = 15;
+      if(envioTipo === "Express") costoEnvio = 25;
+
+      let totalFinal = subtotalBase + igvCalculado + costoEnvio;
+
+      document.getElementById('sum-subtotal').innerText = "S/. " + subtotalBase.toFixed(2);
+      document.getElementById('sum-tax').innerText = "S/. " + igvCalculado.toFixed(2);
+      document.getElementById('sum-shipping').innerText = "S/. " + costoEnvio.toFixed(2);
+      document.getElementById('sum-total').innerText = "S/. " + totalFinal.toFixed(2);
+    }
+
+    function procesarCheckoutFinal() {
+      if(!usuarioActivo) { Swal.fire('Identificación Requerida', 'Por favor, inicia sesión.', 'warning'); openLogin(); return; }
+      if(carrito.length === 0) { Swal.fire('Carrito Vacío', 'No tienes productos.', 'error'); return; }
+
+      let distrito = document.getElementById('checkout-district').value.trim();
+      let direccion = document.getElementById('checkout-address').value.trim();
+      let tipoEntrega = document.getElementById('checkout-delivery').value;
+      let metodoPago = document.getElementById('checkout-payment').value;
+
+      if(tipoEntrega !== "Tienda" && (!distrito || !direccion)) { Swal.fire('Campos Faltantes', 'Por favor llena la dirección.', 'warning'); return; }
+
+      let subtotalBase = carrito.reduce((sum, x) => sum + (x.precio_unitario * x.cantidad), 0);
+      let igvCalculado = subtotalBase * 0.18;
+      let costoEnvio = tipoEntrega === "Tienda" ? 0 : (tipoEntrega === "Domicilio" ? 15 : 25);
+      let totalFinal = subtotalBase + igvCalculado + costoEnvio;
+
+      let checkoutPayload = { subtotal: subtotalBase.toFixed(2), impuestos: igvCalculado.toFixed(2), costoEnvio: costoEnvio.toFixed(2), total: totalFinal.toFixed(2), tipoEntrega: tipoEntrega, direccion: direccion, distrito: distrito, metodoPago: metodoPago };
+
+      Swal.fire({ title: 'Procesando...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+
+      mockApi.registrarCompraTransaccion(usuarioActivo.id_usuario, checkoutPayload)
+        .then(res => {
+          if(res.success) {
+            carrito = []; actualizarContadoresCarrito();
+            document.getElementById('checkout-district').value = ''; document.getElementById('checkout-address').value = '';
+            Swal.fire({ title: '¡Pedido Exitoso!', html: `Orden registrada.<br><br>Código: <strong>${res.id_pedido}</strong>`, icon: 'success', confirmButtonColor: '#9C27B0' });
+            showSection('view-home');
+          }
+        })
+        .catch(err => Swal.fire('Error', err.message, 'error'));
+    }
+
+    function openLogin(tab = 'login') { document.getElementById('modal-login').classList.add('active'); switchAuthTab(tab); }
+    function closeLogin() { document.getElementById('modal-login').classList.remove('active'); }
+
+    function switchAuthTab(tab) {
+      document.getElementById('form-login').reset(); document.getElementById('form-register').reset();
+      document.getElementById('btn-tab-login').classList.remove('active'); document.getElementById('btn-tab-register').classList.remove('active');
+      document.getElementById('btn-tab-' + tab).classList.add('active');
+      document.getElementById('form-login').classList.remove('active'); document.getElementById('form-register').classList.remove('active');
+      document.getElementById('form-' + tab).classList.add('active');
+    }
+    
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('log-email').value;
+      const pass = document.getElementById('log-pass').value;
+      
+      Swal.fire({ title: 'Validando...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+
+      mockApi.procesarLogin(email, pass)
+        .then(res => {
+          Swal.close();
+          if(res.success) {
+            closeLogin();
+            usuarioActivo = { id_usuario: res.id_usuario, nombre: res.nombre, email: res.email };
+            localStorage.setItem('fantasy_session', JSON.stringify(usuarioActivo));
+            evaluarEstadoNavbar();
+            setTimeout(() => { Swal.fire({ title: '¡Bienvenido!', text: res.msg, icon: 'success', confirmButtonColor: '#FF4081' }); }, 200);
+          } else {
+            setTimeout(() => { Swal.fire('Fallo de Verificación', res.msg, 'error'); }, 200);
+          }
+        })
+        .catch(err => { Swal.close(); Swal.fire('Error', err.message, 'error'); });
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const pass = document.getElementById('reg-pass').value;
+      
+      Swal.fire({ title: 'Creando cuenta...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+
+      mockApi.procesarRegistro(nombre, email, pass)
+        .then(res => {
+          Swal.close();
+          if(res.success) {
+            closeLogin(); 
+            usuarioActivo = { id_usuario: res.id_usuario, nombre: res.nombre, email: res.email };
+            localStorage.setItem('fantasy_session', JSON.stringify(usuarioActivo));
+            evaluarEstadoNavbar();
+            setTimeout(() => { Swal.fire({ title: '¡Cuenta creada!', text: res.msg, icon: 'success', confirmButtonColor: '#9C27B0' }); }, 250);
+          } else {
+            setTimeout(() => { Swal.fire('Aviso', res.msg, 'warning'); }, 200);
+          }
+        })
+        .catch(err => { Swal.close(); Swal.fire('Error', err.message, 'error'); });
+    }
+
+    function toggleChat() { document.getElementById('chat-window').classList.toggle('active'); }
+    function sendChat() {
+      const input = document.getElementById('chat-input'); const text = input.value.trim();
+      if(!text) return;
+      const body = document.getElementById('chat-body');
+      body.innerHTML += `<div class="chat-msg msg-user">${text}</div>`;
+      input.value = ''; body.scrollTop = body.scrollHeight;
+      setTimeout(() => { body.innerHTML += `<div class="chat-msg msg-bot">Te atenderemos en breve por WhatsApp.</div>`; body.scrollTop = body.scrollHeight; }, 800);
+    }
+  </script>
+</body>
+</html>
